@@ -1,0 +1,7 @@
+{
+  "training_examples": 128,
+  "validation_examples": 12,
+  "parameters": 450560,
+  "initial_validation_loss": 0.4878251701593399,
+  "final_validation_loss": 0.10070555836621982
+}
