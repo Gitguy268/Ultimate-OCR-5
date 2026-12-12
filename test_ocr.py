@@ -23,6 +23,12 @@ class Tests(unittest.TestCase):
                 (2,1,2):[ocr.Word('date',90,240,20,10,60)]}
         self.assertEqual([r[0].text for r in ocr.reading_order(blocks)],['heading','date','address'])
 
+    def test_guard_rewrite(self):
+        a='Ik heb gisteren 17 dozen gekregen.'
+        self.assertEqual(ocr.guard_rewrite(a,'I received 17 boxes yesterday.')[0],a)
+        self.assertEqual(ocr.guard_rewrite(a,a.replace('17','12'))[0],a)
+        self.assertEqual(ocr.guard_rewrite(a.replace('gisteren','gistren'),a)[0],a)
+
     def test_numeric(self):
         for text,wrong in [('Total € 10,20','Total € 10,29'), ('Order AB9321','Order AB932I'),
                            ('Contact a@abc.com','Contact b@abc.com')]:

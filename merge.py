@@ -7,6 +7,14 @@ from safetensors.torch import load_file, save_file
 
 ROOT = Path(__file__).resolve().parent
 
+def ocr_template(chat):
+    # Image chat clients may supply a default question for an empty prompt.
+    anchor='    {%- elif message.role == "user" %}'
+    replacement='    {%- elif message.role == "user" %}\n        {%- if content.endswith(\'What is in this picture?\') %}\n            {%- set content = content[:-24] + \'Extract the text in the image.\' %}\n        {%- endif %}'
+    if chat.count(anchor)!=1:
+        raise ValueError('Unexpected base template')
+    return chat.replace(anchor,replacement)
+
 def merge(base, out, model):
     if base.resolve() == out.resolve():
         raise ValueError("Choose a separate output directory")
@@ -33,6 +41,8 @@ def merge(base, out, model):
     out.mkdir(parents=True,exist_ok=True)
     for fn in ['config.json','chat_template.jinja','processor_config.json','tokenizer_config.json','tokenizer.json','generation_config.json']:
         shutil.copyfile(base/fn,out/fn)
+    template=out/'chat_template.jinja'
+    template.write_text(ocr_template(template.read_text()))
     for fn in ['LICENSE','NOTICE']:
         shutil.copyfile(ROOT/fn,out/fn)
     metrics=folder/'training.json'

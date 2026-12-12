@@ -32,7 +32,7 @@ This release targets a common failure in image chat clients where a document rec
 ## Run locally
 
 Use `model.safetensors` with Transformers or load `{name}-Q5_K_M.gguf` **and** `mmproj.gguf` with llama.cpp.
-For transcription, use `Extract the text in the image.` and greedy decoding.
+The bundled Jinja template converts a user prompt ending in “What is in this picture?” to the extraction instruction. This addresses repeated headings observed on a dense page. Some clients ignore the template. For transcription, use `Extract the text in the image.` and greedy decoding.
 For whole documents, the [Python runner](https://github.com/Gitguy268/Ultimate-OCR-5) also uses native text extraction, Tesseract for printed layouts and a separate, optional VisionPsy2 captioner.
 It writes a single transcript and a separate Markdown description. The weights alone generate text in a chat client.
 
@@ -47,13 +47,13 @@ Rank-8 residuals updated {info['parameters']:,} parameters in the last eight lan
 Mean teacher-forced cross-entropy on 12 additional generated examples changed from {info['initial_validation_loss']:.4f} to {info['final_validation_loss']:.4f}.
 The validation examples use the same generator as training. No personal documents were used for training or published.
 
-On four additional synthetic images with 174 reference characters, using the prompt “What is in this picture?” and greedy decoding, {name} produced {ev['errors']} character edits versus {ref['errors']} for {base}.
+Before the template change, on four additional synthetic images with 174 reference characters, using the prompt “What is in this picture?” and greedy decoding, {name} produced {ev['errors']} character edits versus {ref['errors']} for {base}.
 The comparison uses Q5_K_M builds, with dynamic quantization for v4 and standard quantization for v5. Whitespace is normalized. Off-topic captions can yield more edits than there are reference characters.
 This is a small prompt regression test. It cannot establish general OCR accuracy or handwriting quality.
 
 ## Limitations
 
-Check small print, dates, IDs, table order, names, handwritten words, crossed-out text and mixed languages. The model may skip, duplicate, invent or rewrite text. Use separate page or line crops for long or dense documents.
+Check small print, dates, IDs, table order, names, handwritten words, crossed-out text and mixed languages. The model may skip, duplicate, translate, invent or rewrite text. A separate local runner compares low-confidence rewrites with a literal reading if both models are installed. Use separate page or line crops for long or dense documents.
 The original training lineage includes IAM, GNHK and FUNSD. See NOTICE for earlier data terms, including IAM's non-commercial research terms. The v5 update uses synthetic images only. No external caption model is bundled here.
 
 Apache License 2.0.

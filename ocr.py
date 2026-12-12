@@ -214,6 +214,16 @@ def describe(im, mode):
         return info+' Visual caption unavailable. Install llama.cpp and the VisionPsy2 GGUF pair.'
     return info+'\n\n'+llama(thumbnail(im,640),weights,projector,DESCRIBE,250)
 
+def guard_rewrite(literal,corrected):
+    """Reject drastic rewrites, including most translations and numeric changes."""
+    if not literal.strip():
+        return corrected, ['Literal comparison unavailable. Check every line.']
+    source=' '.join(literal.split())
+    revised=' '.join(corrected.split())
+    if tokens(source)!=tokens(revised) or fuzz.ratio(source.casefold(),revised.casefold())<85:
+        return literal, ['Autocorrect changed a protected field or rewrote too much. Kept the literal reading.']
+    return corrected, []
+
 def transcribe(part, reader, args):
     if part.image is None or (part.text.strip() and '\ufffd' not in part.text and not args.force_ocr):
         return part.text,[]
@@ -223,7 +233,17 @@ def transcribe(part, reader, args):
     rows=layout(im,args.lang) if shutil.which('tesseract') and not args.handwriting else []
     if not rows and not args.handwriting and shutil.which('tesseract'):
         rows=layout(im,args.lang,11)
-    neural=reader(thumbnail(im,args.edge))
+    page=thumbnail(im,args.edge)
+    neural=reader(page)
+    scores=[w.conf for row in rows for w in row]
+    if args.autocorrect and (not scores or statistics.median(scores)<65):
+        literal_folder=reader.folder.parent/'Ultimate-OCR-5'
+        # Use the companion literal reader when it has been installed locally.
+        if (literal_folder/'Ultimate-OCR-5-Q5_K_M.gguf').is_file() or (literal_folder/'model.safetensors').is_file():
+            raw=Reader(False,literal_folder)(page)
+            text,flags=guard_rewrite(raw,neural)
+            return text,flags+['Low print confidence. Check this reading against the image.']
+        return neural,['The literal companion model was unavailable. Check for rewrites or translation.']
     second=layout(im,args.lang,edge=3200) if rows and max(im.size)>1100 else []
     review=verify_codes(im,rows,neural,reader)
     content,flags=combine(rows,neural,args.autocorrect,second)
